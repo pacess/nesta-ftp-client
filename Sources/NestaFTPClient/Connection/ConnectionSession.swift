@@ -111,7 +111,9 @@ final class ConnectionSession: ObservableObject, AuthInteraction {
         }
         clearAuthUI()
         log(LogEntry(action: .authenticate(p.authMethod.rawValue), result: .success))
-        try await s.startSFTP()
+        try await s.startSFTP { msg in
+            Task { @MainActor in logger(LogEntry(action: .info(msg), result: .warning)) }
+        }
         s.onDisconnect = { [weak self] err in
             Task { @MainActor in self?.handleUnexpectedDisconnect(err) }
         }

@@ -6,6 +6,8 @@ Usage:    python mock_sftp_server.py --root /tmp/sftp-root [--port 2222] [--pubk
 
 Test accounts (password for all: "secret"; TOTP seed: JBSWY3DPEHPK3PXP):
   pw        A1  password only
+  nosession password only; the server then refuses session channels (diagnostics test)
+  nosftp    password only; session channels open but the sftp subsystem is refused
   pw2fa     A2  password, then keyboard-interactive TOTP ("Verification code:")  [partial success]
   kbd       A2  keyboard-interactive only: round 1 "Password:", round 2 "Verification code:"
   duo       A2  keyboard-interactive: "Password:", then a Duo-style menu in a single prompt.
@@ -47,7 +49,7 @@ class Server(ServerInterface):
 
     def get_allowed_auths(self, username):
         p = self.passed(username)
-        if username == "pw":
+        if username in ("pw", "nosession", "nosftp"):
             return "password"
         if username == "pw2fa":
             return "keyboard-interactive" if "password" in p else "password"
@@ -62,7 +64,8 @@ class Server(ServerInterface):
     def check_auth_password(self, username, password):
         if password != PASSWORD:
             return AUTH_FAILED
-        if username == "pw":
+        if username in ("pw", "nosession", "nosftp"):
+            self.user = username
             return AUTH_SUCCESSFUL
         if username == "pw2fa":
             self.passed(username).add("password")
@@ -118,7 +121,14 @@ class Server(ServerInterface):
         return AUTH_FAILED
 
     def check_channel_request(self, kind, chanid):
+        if getattr(self, "user", None) == "nosession":
+            return paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
         return OPEN_SUCCEEDED if kind == "session" else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
+
+    def check_channel_subsystem_request(self, channel, name):
+        if getattr(self, "user", None) == "nosftp":
+            return False
+        return ServerInterface.check_channel_subsystem_request(self, channel, name)
 
 
 class Handle(SFTPHandle):

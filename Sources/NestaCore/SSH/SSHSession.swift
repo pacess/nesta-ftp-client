@@ -273,9 +273,38 @@ public final class SSHSession: @unchecked Sendable {
 
     // MARK: - SFTP
 
-    public func startSFTP() async throws {
+    /// Starts the SFTP subsystem. libssh2 replaces the server's reason for refusing the channel with a
+    /// generic "Unable to startup channel", so on failure we open a plain session channel to learn the real
+    /// reason (and retry once if that works, for servers that refuse the first channel right after auth).
+    public func startSFTP(log: @escaping @Sendable (String) -> Void = { _ in }) async throws {
         try await run { [self] in
-            guard let s = libssh2_sftp_init(session) else { throw mapSessionError() }
+            var s = libssh2_sftp_init(session)
+            if s == nil {
+                let first = "\(lastError()) [libssh2 \(libssh2_session_last_errno(session))]"
+                log("SFTP subsystem failed: \(first)")
+                let type = "session"
+                if let ch = libssh2_channel_open_ex(session, type, UInt32(type.utf8.count),
+                                                    2 * 1024 * 1024, 32768, nil, 0) {
+                    let sub = "sftp"
+                    let rc = libssh2_channel_process_startup(ch, "subsystem", 9, sub, UInt32(sub.utf8.count))
+                    let subError = rc == 0 ? "" : "\(lastError()) [libssh2 \(rc)]"
+                    libssh2_channel_close(ch)
+                    libssh2_channel_free(ch)
+                    if rc != 0 {
+                        log("Session channel opens, but the server refuses the sftp subsystem: \(subError)")
+                        throw NestaError.protocolError("The server does not allow SFTP for this account (sftp subsystem refused: \(subError))")
+                    }
+                    log("Session channel and sftp subsystem accepted on probe; retrying SFTP")
+                    usleep(300_000)
+                    s = libssh2_sftp_init(session)
+                    if s == nil { log("SFTP retry failed: \(lastError()) [libssh2 \(libssh2_session_last_errno(session))]") }
+                } else {
+                    let reason = "\(lastError()) [libssh2 \(libssh2_session_last_errno(session))]"
+                    log("Server refused to open a session channel: \(reason)")
+                    throw NestaError.protocolError("The server refused to open a session after sign-in: \(reason)")
+                }
+            }
+            guard let s else { throw mapSessionError() }
             sftp = s
             libssh2_keepalive_config(session, 1, 15)
             startKeepAlive()

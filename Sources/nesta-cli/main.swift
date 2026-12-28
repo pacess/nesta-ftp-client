@@ -154,7 +154,7 @@ func run() async -> Int32 {
                                              keyPath: opt("--key"), passphrase: passphrase),
                                        responder: responder, log: log)
         print("✔ Authenticated")
-        try await session.startSFTP()
+        try await session.startSFTP { print("  log: \($0)") }
         let home = try await session.realpath(".")
         print("• Home: \(home)")
         let fs = SFTPFileSystem(session: session, displayName: host)
