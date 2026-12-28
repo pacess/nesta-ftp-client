@@ -28,5 +28,9 @@
 	<string>Nesta FTP Client needs access to transfer files on removable volumes.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
 	<string>Nesta FTP Client needs access to transfer files on network volumes.</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 </dict>
 </plist>

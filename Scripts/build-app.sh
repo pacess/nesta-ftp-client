@@ -32,6 +32,7 @@ cp "$BIN" "$APP/Contents/MacOS/NestaFTPClient"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
+cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 echo "▸ Compiling String Catalog"
 python3 -I "$ROOT/Scripts/xcstrings2strings.py" "$ROOT/Resources/Localizable.xcstrings" "$APP/Contents/Resources"
 for f in "$ROOT"/Resources/InfoPlist/*.strings; do
