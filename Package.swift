@@ -45,11 +45,12 @@ let package = Package(
             path: "Sources/nesta-cli",
             swiftSettings: [.unsafeFlags(["-Xcc", "-I/opt/homebrew/include"])]
         ),
-        .testTarget(
-            name: "NestaCoreTests",
+        // Unit tests as a plain executable (swift-testing macros are unreliable without Xcode).
+        .executableTarget(
+            name: "nesta-selftest",
             dependencies: ["NestaCore"],
-            path: "Tests/NestaCoreTests",
-            swiftSettings: [.unsafeFlags(["-Xcc", "-I/opt/homebrew/include"])]
+            path: "Sources/nesta-selftest",
+            swiftSettings: [.unsafeFlags(["-Xcc", "-I/opt/homebrew/include", "-enable-testing"])]
         ),
     ]
 )
