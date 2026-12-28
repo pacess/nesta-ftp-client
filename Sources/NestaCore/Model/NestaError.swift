@@ -28,7 +28,7 @@ public enum NestaError: Error, Equatable, Sendable {
         case .hostNotFound(let h): return "Host not found: \(h)"
         case .connectionFailed(let m): return "Connection failed: \(m)"
         case .timeout: return "Timed out"
-        case .handshakeFailed(let m): return "SSH handshake failed: \(m)"
+        case .handshakeFailed(let m): return "Secure connection setup failed: \(m)"
         case .hostKeyRejected: return "Host key rejected by user"
         case .authenticationFailed(let m): return "Authentication failed: \(m)"
         case .authenticationCancelled: return "Authentication cancelled"
@@ -94,6 +94,7 @@ public enum NestaError: Error, Equatable, Sendable {
 extension Error {
     public var nesta: NestaError {
         if let e = self as? NestaError { return e }
+        if let c = self as? CurlFailure { return c.nesta }
         if self is CancellationError { return .cancelled }
         return .protocolError(String(describing: self))
     }

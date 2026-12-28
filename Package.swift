@@ -21,15 +21,15 @@ let package = Package(
     ],
     targets: [
         .systemLibrary(name: "CLibSSH2", path: "Sources/CLibSSH2"),
+        .target(name: "CNestaCurl", path: "Sources/CNestaCurl", linkerSettings: [.linkedLibrary("curl")]),
         .target(
             name: "NestaCore",
-            dependencies: ["CLibSSH2"],
+            dependencies: ["CLibSSH2", "CNestaCurl"],
             path: "Sources/NestaCore",
             swiftSettings: [.unsafeFlags(["-Xcc", "-I/opt/homebrew/include"])],
             linkerSettings: [
                 .unsafeFlags(staticSSH),
                 .linkedLibrary("z"),
-                .linkedLibrary("curl"),
                 .linkedFramework("Security"),
             ]
         ),

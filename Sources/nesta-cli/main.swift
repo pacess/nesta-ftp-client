@@ -90,7 +90,46 @@ final class TerminalInteraction: AuthInteraction, @unchecked Sendable {
 
 let log: @Sendable (String) -> Void = { print("  log: \($0)") }
 
+func runFTP(tls: Bool) async -> Int32 {
+    let ftp = FTPFileSystem(host: host, port: port, username: user, password: password, tls: tls,
+                            verifyCertificate: !flag("--insecure"), pinnedKey: opt("--pin"), timeout: 20, displayName: host)
+    ftp.log = { print("  log: \($0)") }
+    do {
+        print("• Connecting \(tls ? "FTPS" : "FTP") \(host):\(port)…")
+        do { try await ftp.connect() }
+        catch FTPFileSystem.CertificateError.untrusted(let pin, let subject) {
+            print("⚠️  Untrusted certificate: \(subject)\n  pin \(pin)\n  Trust? [y/N] ", terminator: "")
+            guard readLine()?.lowercased() == "y" else { return 1 }
+            ftp.pinnedKey = pin
+            try await ftp.connect()
+        }
+        print("✔ Logged in, home \(ftp.home)")
+        if let path = opt("--ls") {
+            for i in try await ftp.list(path).sorted(by: { $0.name < $1.name }) {
+                print("  \(i.isDirectory ? "d" : "-") \(String(i.size ?? 0).padding(toLength: 12, withPad: " ", startingAt: 0)) \(i.modified.map { ISO8601DateFormatter().string(from: $0) } ?? "-")  \(i.name)")
+            }
+        }
+        if let p = opt("--stat") { let i = try await ftp.stat(p); print("• stat \(p): dir=\(i.isDirectory) size=\(i.size ?? 0) mtime=\(i.modified.map { ISO8601DateFormatter().string(from: $0) } ?? "-")") }
+        if let (remote, localDir) = opt2("--get") {
+            try await copy(from: ftp, remote, to: LocalFileSystem.shared, RemotePath.join(localDir, RemotePath.name(remote)))
+        }
+        if let (local, remoteDir) = opt2("--put") {
+            try await copy(from: LocalFileSystem.shared, local, to: ftp, RemotePath.join(remoteDir, RemotePath.name(local)))
+        }
+        if let d = opt("--mkdir") { try await ftp.mkdir(d); print("• mkdir \(d)") }
+        if let (a, b) = opt2("--rename") { try await ftp.rename(a, to: b); print("• renamed") }
+        if let d = opt("--rm") { try await ftp.remove(d, isDirectory: false); print("• removed \(d)") }
+        await ftp.close()
+        print("✔ Done")
+        return 0
+    } catch {
+        print("✖ \(error.nesta.logDescription)")
+        return 1
+    }
+}
+
 func run() async -> Int32 {
+    if let proto = opt("--proto"), proto != "sftp" { return await runFTP(tls: proto == "ftps") }
     let session = SSHSession(host: host, port: port)
     let known = KnownHosts(url: URL(fileURLWithPath: opt("--known-hosts") ?? AppPaths.supportDirectory.appendingPathComponent("known_hosts").path))
     do {
@@ -162,7 +201,9 @@ func copy(from src: FileSystem, _ srcPath: String, to dst: FileSystem, _ dstPath
     }
     await r.close()
     try await w.finish()
-    if let m = info.modified { try await dst.setModificationDate(m, path: dstPath) }
+    if let m = info.modified {
+        do { try await dst.setModificationDate(m, path: dstPath) } catch { print("  warning: mtime not set: \(error.nesta.logDescription)") }
+    }
     let secs = max(0.001, Date().timeIntervalSince(start))
     print("• Copied \(srcPath) → \(dstPath): \(total) bytes in \(String(format: "%.2f", secs))s")
 }
