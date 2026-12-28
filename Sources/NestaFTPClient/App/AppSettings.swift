@@ -73,7 +73,7 @@ final class ProfileStore: ObservableObject {
         var copy = p
         copy.id = UUID()
         copy.name = String(localized: "profiles.copyName \(p.name)")
-        for k in SecretKind.allCases { Keychain.set(Keychain.get(k, for: p.id), k, for: copy.id) }
+        for k in SecretKind.allCases { _ = Keychain.set(Keychain.get(k, for: p.id), k, for: copy.id) }
         upsert(copy)
         return copy
     }
@@ -118,7 +118,6 @@ final class BookmarkStore: ObservableObject {
         var b = b
         if b.remotePath?.isEmpty == true { b.remotePath = nil }
         if b.localPath?.isEmpty == true { b.localPath = nil }
-        if b.remotePath == nil { b.profileID = b.profileID }   // local-only may stay bound or global
         if let i = bookmarks.firstIndex(where: { $0.id == b.id }) { bookmarks[i] = b } else { bookmarks.append(b) }
         save()
     }
@@ -162,4 +161,6 @@ final class WindowRegistry {
     func register(_ m: WindowModel) { models[m.windowID] = WeakModel(model: m) }
     func unregister(_ m: WindowModel) { models[m.windowID] = nil }
     func model(_ id: UUID) -> WindowModel? { models[id]?.model }
+    var all: [WindowModel] { models.values.compactMap(\.model) }
+    func applySettingsToAll() { all.forEach { $0.applySettings() } }
 }

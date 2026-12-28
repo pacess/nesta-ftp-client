@@ -18,5 +18,15 @@
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 	<key>NSSupportsAutomaticTermination</key><false/>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Nesta FTP Client saves downloaded files to your Downloads folder and can show it in the local pane.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Nesta FTP Client needs access to transfer files in your Documents folder.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Nesta FTP Client needs access to transfer files on your Desktop.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Nesta FTP Client needs access to transfer files on removable volumes.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Nesta FTP Client needs access to transfer files on network volumes.</string>
 </dict>
 </plist>

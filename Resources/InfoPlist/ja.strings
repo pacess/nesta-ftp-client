@@ -1,0 +1,6 @@
+/* Privacy prompts shown by macOS (Info.plist usage descriptions). */
+"NSDownloadsFolderUsageDescription" = "Nesta FTP Client はダウンロードしたファイルを“ダウンロード”フォルダに保存し、ローカルパネルに表示できます。";
+"NSDocumentsFolderUsageDescription" = "“書類”フォルダのファイルを転送するためにアクセスが必要です。";
+"NSDesktopFolderUsageDescription" = "デスクトップのファイルを転送するためにアクセスが必要です。";
+"NSRemovableVolumesUsageDescription" = "リムーバブルボリュームのファイルを転送するためにアクセスが必要です。";
+"NSNetworkVolumesUsageDescription" = "ネットワークボリュームのファイルを転送するためにアクセスが必要です。";

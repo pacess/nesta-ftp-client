@@ -1,0 +1,6 @@
+/* Privacy prompts shown by macOS (Info.plist usage descriptions). */
+"NSDownloadsFolderUsageDescription" = "Nesta FTP Client 會將下載的檔案儲存到「下載」資料夾,並可在本機面板中顯示。";
+"NSDocumentsFolderUsageDescription" = "Nesta FTP Client 需要存取「文件」資料夾以傳輸檔案。";
+"NSDesktopFolderUsageDescription" = "Nesta FTP Client 需要存取桌面以傳輸檔案。";
+"NSRemovableVolumesUsageDescription" = "Nesta FTP Client 需要存取可移除儲存裝置以傳輸檔案。";
+"NSNetworkVolumesUsageDescription" = "Nesta FTP Client 需要存取網絡儲存裝置以傳輸檔案。";

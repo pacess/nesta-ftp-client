@@ -22,7 +22,7 @@ fi
 echo "▸ SDK: ${SDKROOT:-default}"
 
 echo "▸ swift build -c $CONFIG"
-swift build --package-path "$ROOT" -c "$CONFIG" --arch arm64
+swift build --package-path "$ROOT" -c "$CONFIG" --arch arm64 --product NestaFTPClient
 BIN="$(swift build --package-path "$ROOT" -c "$CONFIG" --arch arm64 --show-bin-path)/NestaFTPClient"
 
 echo "▸ Assembling $APP"
@@ -34,6 +34,10 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "▸ Compiling String Catalog"
 python3 -I "$ROOT/Scripts/xcstrings2strings.py" "$ROOT/Resources/Localizable.xcstrings" "$APP/Contents/Resources"
+for f in "$ROOT"/Resources/InfoPlist/*.strings; do
+  lang="$(basename "$f" .strings)"; mkdir -p "$APP/Contents/Resources/$lang.lproj"
+  plutil -convert binary1 -o "$APP/Contents/Resources/$lang.lproj/InfoPlist.strings" "$f"
+done
 
 echo "▸ Signing (Hardened Runtime)"
 codesign --force --options runtime --timestamp=none \

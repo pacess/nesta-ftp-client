@@ -86,7 +86,8 @@ public final class LocalFileSystem: FileSystem, @unchecked Sendable {
     }
 
     public func realpath(_ path: String) async throws -> String {
-        (NSString(string: path).expandingTildeInPath as NSString).standardizingPath
+        let p = path.isEmpty || path == "." || path == "~" ? NSHomeDirectory() : NSString(string: path).expandingTildeInPath
+        return (p as NSString).standardizingPath
     }
 
     public func mkdir(_ path: String) async throws {

@@ -132,8 +132,10 @@ public final class TransferQueue: ObservableObject {
     // MARK: - Enqueue
 
     /// Adds files/folders (folders recursively) from `source` into `destinationDirectory` on `destination`.
-    public func enqueue(_ items: [RemoteItem], from source: Endpoint, to destination: Endpoint, destinationDirectory: String) async {
+    @discardableResult
+    public func enqueue(_ items: [RemoteItem], from source: Endpoint, to destination: Endpoint, destinationDirectory: String) async -> [TransferTask] {
         let batch = TransferBatch()
+        let before = Set(tasks.map(\.id))
         for item in items {
             if item.isDirectory {
                 await expandDirectory(item, into: destinationDirectory, source: source, destination: destination, batch: batch, parents: [])
@@ -142,6 +144,7 @@ public final class TransferQueue: ObservableObject {
             }
         }
         pump()
+        return tasks.filter { !before.contains($0.id) }
     }
 
     private func expandDirectory(_ dir: RemoteItem, into destParent: String, source: Endpoint, destination: Endpoint,
