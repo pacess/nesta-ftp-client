@@ -176,7 +176,9 @@ public final class SSHSession: @unchecked Sendable {
             primaryDone = ok || !methods.contains("publickey")
             if !primaryDone { throw NestaError.authenticationFailed("publickey rejected") }
             log("Public key accepted; server requires more: \(methods.joined(separator: ","))")
-        } else if methods.contains("password"), let pw = c.password, !pw.isEmpty {
+        } else if methods.contains("password"), !methods.contains("keyboard-interactive"), let pw = c.password, !pw.isEmpty {
+            // Like OpenSSH, prefer keyboard-interactive when offered (the responder fills in the saved password).
+            // A rejected "password" attempt first can make PAM-based 2FA servers drop the connection after login.
             log("Trying password")
             _ = try await run { [self] in
                 libssh2_userauth_password_ex(session, c.username, UInt32(c.username.utf8.count),
@@ -299,7 +301,9 @@ public final class SSHSession: @unchecked Sendable {
                     s = libssh2_sftp_init(session)
                     if s == nil { log("SFTP retry failed: \(lastError()) [libssh2 \(libssh2_session_last_errno(session))]") }
                 } else {
-                    let reason = "\(lastError()) [libssh2 \(libssh2_session_last_errno(session))]"
+                    let errno = libssh2_session_last_errno(session)
+                    let reason = errno == LIBSSH2_ERROR_SOCKET_RECV || errno == LIBSSH2_ERROR_SOCKET_DISCONNECT
+                        ? "the server closed the connection [libssh2 \(errno)]" : "\(lastError()) [libssh2 \(errno)]"
                     log("Server refused to open a session channel: \(reason)")
                     throw NestaError.protocolError("The server refused to open a session after sign-in: \(reason)")
                 }

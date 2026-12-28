@@ -6,6 +6,9 @@ Usage:    python mock_sftp_server.py --root /tmp/sftp-root [--port 2222] [--pubk
 
 Test accounts (password for all: "secret"; TOTP seed: JBSWY3DPEHPK3PXP):
   pw        A1  password only
+  pam       like a PAM + Google Authenticator OpenSSH server: offers password AND keyboard-interactive,
+            plain password is rejected, keyboard-interactive asks Password then Verification code.
+            If a plain password attempt came first, the connection is dropped after login.
   nosession password only; the server then refuses session channels (diagnostics test)
   nosftp    password only; session channels open but the sftp subsystem is refused
   pw2fa     A2  password, then keyboard-interactive TOTP ("Verification code:")  [partial success]
@@ -55,6 +58,8 @@ class Server(ServerInterface):
             return "keyboard-interactive" if "password" in p else "password"
         if username in ("kbd", "duo"):
             return "keyboard-interactive"
+        if username == "pam":
+            return "publickey,password,keyboard-interactive"
         if username == "key":
             return "publickey"
         if username == "key2fa":
@@ -62,6 +67,9 @@ class Server(ServerInterface):
         return "password"
 
     def check_auth_password(self, username, password):
+        if username == "pam":
+            self.pam_password_tried = True
+            return AUTH_FAILED
         if password != PASSWORD:
             return AUTH_FAILED
         if username in ("pw", "nosession", "nosftp"):
@@ -86,7 +94,7 @@ class Server(ServerInterface):
         self.kbd_user = username
         self.kbd_step = 0
         q = paramiko.InteractiveQuery("", "")
-        if username in ("kbd", "duo"):
+        if username in ("kbd", "duo", "pam"):
             q.add_prompt("Password: ", False)
         elif username in ("pw2fa", "key2fa"):
             q.add_prompt("Verification code: ", True)
@@ -103,14 +111,17 @@ class Server(ServerInterface):
                 return AUTH_FAILED
             self.kbd_step = 1
             q = paramiko.InteractiveQuery("", "")
-            if u == "kbd":
+            if u in ("kbd", "pam"):
                 q.add_prompt("Verification code: ", True)
             else:
                 q.add_prompt(DUO_MENU, True)
             return q
         answer = (responses[0] if responses else "").strip()
-        if u == "kbd":
-            return AUTH_SUCCESSFUL if totp_ok(answer) else AUTH_FAILED
+        if u in ("kbd", "pam"):
+            ok = totp_ok(answer)
+            if ok and u == "pam":
+                self.user = "pam"
+            return AUTH_SUCCESSFUL if ok else AUTH_FAILED
         # duo
         if answer == "1":
             time.sleep(5); return AUTH_SUCCESSFUL
@@ -121,6 +132,9 @@ class Server(ServerInterface):
         return AUTH_FAILED
 
     def check_channel_request(self, kind, chanid):
+        if getattr(self, "user", None) == "pam" and getattr(self, "pam_password_tried", False):
+            self.transport.close()   # what the real server did after a rejected password attempt
+            return paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
         if getattr(self, "user", None) == "nosession":
             return paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
         return OPEN_SUCCEEDED if kind == "session" else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
@@ -251,7 +265,9 @@ def serve(conn, host_key, pubkey_b64):
     t.add_server_key(host_key)
     t.set_subsystem_handler("sftp", SFTPServer, FS)
     try:
-        t.start_server(server=Server(pubkey_b64))
+        srv = Server(pubkey_b64)
+        srv.transport = t
+        t.start_server(server=srv)
         while t.is_active():
             time.sleep(0.5)
     except Exception as e:
