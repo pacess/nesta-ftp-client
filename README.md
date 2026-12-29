@@ -1,5 +1,7 @@
 # Nesta FTP Client
 
+`This app is named after Nesta Yeung Wing Man, whom I love.`
+
 A personal macOS FTP / SFTP / FTPS client (macOS 13+, Apple Silicon).
 Requirements: `NestaFTPClient_Requirements.md` (kept outside the repository). Architecture: [`docs/PROPOSAL.md`](docs/PROPOSAL.md).
 
