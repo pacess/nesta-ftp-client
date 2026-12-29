@@ -1,6 +1,64 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "about.authors": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Pacess HO and Claude Code"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作者:Pacess HO、Claude Code"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作者:Pacess HO 及 Claude Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作者:Pacess HO 和 Claude Code"
+          }
+        }
+      }
+    },
+    "about.dedication": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app is named after Nesta Yeung Wing Man, whom I love."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリの名前は、私の愛する Nesta Yeung Wing Man にちなんでいます。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 以我所愛的 Nesta Yeung Wing Man 命名。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 以我所爱的 Nesta Yeung Wing Man 命名。"
+          }
+        }
+      }
+    },
     "auth.menu.option %@": {
       "extractionState": "manual",
       "localizations": {
@@ -3546,6 +3604,35 @@
         }
       }
     },
+    "info.created": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作成日"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建立日期"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建日期"
+          }
+        }
+      }
+    },
     "info.file": {
       "extractionState": "manual",
       "localizations": {
@@ -4557,6 +4644,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "上传 %@"
+          }
+        }
+      }
+    },
+    "menu.about": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Nesta FTP Client"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nesta FTP Client について"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關於 Nesta FTP Client"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于 Nesta FTP Client"
           }
         }
       }
@@ -8030,25 +8146,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep modification dates"
+            "value": "Keep creation and modification dates"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "変更日を保持"
+            "value": "作成日と変更日を保持"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "保留修改日期"
+            "value": "保留建立日期及修改日期"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "保留修改日期"
+            "value": "保留创建日期和修改日期"
           }
         }
       }
@@ -10178,6 +10294,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "已跳过"
+          }
+        }
+      }
+    },
+    "transfer.warning.created": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creation date could not be kept"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作成日を保持できませんでした"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能保留建立日期"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能保留创建日期"
           }
         }
       }

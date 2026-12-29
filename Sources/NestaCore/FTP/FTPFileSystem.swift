@@ -69,7 +69,7 @@ public final class FTPFileSystem: FileSystem, @unchecked Sendable {
             }
         }
         features = feats
-        log("FEAT: MLSD \(yn("MLSD")), MLST \(yn("MLST")), MFMT \(yn("MFMT")), MDTM \(yn("MDTM")), UTF8 \(yn("UTF8"))")
+        log("FEAT: MLSD \(yn("MLSD")), MLST \(yn("MLST")), MFMT \(yn("MFMT")), MFCT \(yn("MFCT")), MDTM \(yn("MDTM")), UTF8 \(yn("UTF8"))")
         if !features.contains("MFMT") { log("Server does not support MFMT: modification times cannot be preserved on upload") }
     }
 
@@ -134,6 +134,14 @@ public final class FTPFileSystem: FileSystem, @unchecked Sendable {
 
     public func rename(_ from: String, to: String) async throws {
         _ = try await controlCommand(["RNFR \(from)", "RNTO \(to)"], pathForErrors: from)
+    }
+
+    public var supportsCreationTime: Bool { features.contains("MFCT") }
+
+    /// MFCT (draft-somers-ftp-mfxx) with UTC YYYYMMDDHHMMSS. Few servers support it.
+    public func setCreationDate(_ date: Date, path: String) async throws {
+        guard features.contains("MFCT") else { throw NestaError.unsupported("MFCT") }
+        _ = try await controlCommand(["MFCT \(Self.formatFTPTime(date)) \(path)"], pathForErrors: path)
     }
 
     /// MFMT with UTC YYYYMMDDHHMMSS (§7.3). Unsupported servers → warning by the caller.
@@ -294,7 +302,7 @@ public final class FTPFileSystem: FileSystem, @unchecked Sendable {
         let facts = line[..<sp].split(separator: ";")
         let name = String(line[line.index(after: sp)...])
         guard !name.isEmpty else { return nil }
-        var type = "", size: UInt64?, modify: Date?
+        var type = "", size: UInt64?, modify: Date?, create: Date?
         for f in facts {
             let kv = f.split(separator: "=", maxSplits: 1)
             guard kv.count == 2 else { continue }
@@ -302,6 +310,7 @@ public final class FTPFileSystem: FileSystem, @unchecked Sendable {
             case "type": type = kv[1].lowercased()
             case "size", "sizd": size = UInt64(kv[1])
             case "modify": modify = parseFTPTime(String(kv[1]))
+            case "create": create = parseFTPTime(String(kv[1]))
             default: break
             }
         }
@@ -310,7 +319,7 @@ public final class FTPFileSystem: FileSystem, @unchecked Sendable {
         let isLink = type.hasPrefix("os.unix=slink") || type.hasPrefix("os.unix=symlink")
         let base = RemotePath.name(name) == name ? name : RemotePath.name(name)
         return RemoteItem(path: RemotePath.join(dir, base), name: base, isDirectory: isDir, isSymlink: isLink,
-                          size: isDir ? nil : size, modified: modify)
+                          size: isDir ? nil : size, modified: modify, created: create)
     }
 
     private static let listMonth: [String: Int] = ["jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,

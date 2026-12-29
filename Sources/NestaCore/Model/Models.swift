@@ -114,14 +114,22 @@ public struct RemoteItem: Identifiable, Hashable, Sendable {
     public let size: UInt64?
     public let modified: Date?
     public let permissions: UInt32?
+    /// Creation (birth) date when the file system reports it: local disk, FTP MLSD "create". SFTP v3 has none.
+    public let created: Date?
 
     public var id: String { path }
     public var isHidden: Bool { name.hasPrefix(".") }
 
     public init(path: String, name: String, isDirectory: Bool, isSymlink: Bool = false,
-                size: UInt64?, modified: Date?, permissions: UInt32? = nil) {
+                size: UInt64?, modified: Date?, permissions: UInt32? = nil, created: Date? = nil) {
         self.path = path; self.name = name; self.isDirectory = isDirectory; self.isSymlink = isSymlink
-        self.size = size; self.modified = modified; self.permissions = permissions
+        self.size = size; self.modified = modified; self.permissions = permissions; self.created = created
+    }
+
+    /// The same item under another path/name (keeps all metadata).
+    public func renamed(path: String, name: String) -> RemoteItem {
+        RemoteItem(path: path, name: name, isDirectory: isDirectory, isSymlink: isSymlink, size: size,
+                   modified: modified, permissions: permissions, created: created)
     }
 }
 

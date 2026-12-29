@@ -30,6 +30,16 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/NestaFTPClient"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
+
+# Version = {major}.{minor:02}.{build:03}, e.g. 1.01.002. Resources/version holds "major.minor";
+# Resources/build-number is incremented by every release build (debug builds and NO_BUMP=1 reuse it).
+BASE_VERSION="$(tr -d ' \n' < "$ROOT/Resources/version")"
+BUILD="$(tr -d ' \n' < "$ROOT/Resources/build-number")"
+if [ "$CONFIG" = "release" ] && [ -z "${NO_BUMP:-}" ]; then BUILD=$((BUILD + 1)); echo "$BUILD" > "$ROOT/Resources/build-number"; fi
+MAJOR="${BASE_VERSION%%.*}"; MINOR="${BASE_VERSION#*.}"
+VERSION="$(printf '%d.%02d.%03d' "$MAJOR" "$((10#$MINOR))" "$BUILD")"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" -c "Set :CFBundleVersion $BUILD" "$APP/Contents/Info.plist"
+echo "▸ Version $VERSION (build $BUILD)"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"

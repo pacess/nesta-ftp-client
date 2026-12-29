@@ -16,6 +16,7 @@ struct RemoteDragPayload: Codable {
         let isDirectory: Bool
         let size: UInt64?
         let modified: Date?
+        var created: Date? = nil
     }
     let windowID: UUID
     let profileID: UUID?
@@ -23,7 +24,8 @@ struct RemoteDragPayload: Codable {
     let items: [Item]
 
     var remoteItems: [RemoteItem] {
-        items.map { RemoteItem(path: $0.path, name: $0.name, isDirectory: $0.isDirectory, size: $0.size, modified: $0.modified) }
+        items.map { RemoteItem(path: $0.path, name: $0.name, isDirectory: $0.isDirectory, size: $0.size,
+                               modified: $0.modified, created: $0.created) }
     }
 }
 
@@ -360,7 +362,7 @@ struct FileListView: NSViewRepresentable {
             let payload = RemoteDragPayload(windowID: src.windowID, profileID: src.profileID, profileName: src.profileName,
                                             items: [.init(path: node.item.path, name: RemotePath.name(node.item.path),
                                                           isDirectory: node.item.isDirectory, size: node.item.size,
-                                                          modified: node.item.modified)])
+                                                          modified: node.item.modified, created: node.item.created)])
             provider.payloadData = try? JSONEncoder().encode(payload)
             return provider
         }

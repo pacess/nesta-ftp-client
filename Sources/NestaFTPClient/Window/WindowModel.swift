@@ -280,8 +280,7 @@ final class WindowModel: ObservableObject {
     /// Finder drop target: download into `url` and call `completion` when done (§7.4 NSFilePromiseProvider).
     func promiseDownload(_ item: RemoteItem, to url: URL, completion: @escaping (Error?) -> Void) {
         guard let src = remoteEndpoint else { completion(NestaError.notConnected); return }
-        let named = RemoteItem(path: item.path, name: url.lastPathComponent, isDirectory: item.isDirectory,
-                               isSymlink: item.isSymlink, size: item.size, modified: item.modified)
+        let named = item.renamed(path: item.path, name: url.lastPathComponent)
         Task {
             let tasks = await queue.enqueue([named], from: src, to: localEndpoint, destinationDirectory: url.deletingLastPathComponent().path)
             revealQueue()

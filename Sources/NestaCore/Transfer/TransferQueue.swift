@@ -51,6 +51,7 @@ public final class TransferTask: ObservableObject, Identifiable {
     public let destination: Endpoint
     public let size: UInt64
     public let sourceModified: Date?
+    public let sourceCreated: Date?
     public let kind: TransferKind
 
     @Published public internal(set) var status: TransferStatus = .queued
@@ -67,10 +68,11 @@ public final class TransferTask: ObservableObject, Identifiable {
     var stampsReleased = false
 
     init(name: String, sourcePath: String, destinationPath: String, source: Endpoint, destination: Endpoint,
-         size: UInt64, sourceModified: Date?, batch: TransferBatch, parentStamps: [DirectoryStamp]) {
+         size: UInt64, sourceModified: Date?, sourceCreated: Date? = nil, batch: TransferBatch, parentStamps: [DirectoryStamp]) {
         self.name = name; self.sourcePath = sourcePath; self.destinationPath = destinationPath
         self.source = source; self.destination = destination; self.size = size
-        self.sourceModified = sourceModified; self.batch = batch; self.parentStamps = parentStamps
+        self.sourceModified = sourceModified; self.sourceCreated = sourceCreated
+        self.batch = batch; self.parentStamps = parentStamps
         switch (source.fs.isLocal, destination.fs.isLocal) {
         case (true, false): kind = .upload
         case (false, true): kind = .download
@@ -98,9 +100,12 @@ final class TransferBatch {
 final class DirectoryStamp {
     let path: String
     let date: Date?
+    let created: Date?
     let fs: FileSystem
     var remaining = 0
-    init(path: String, date: Date?, fs: FileSystem) { self.path = path; self.date = date; self.fs = fs }
+    init(path: String, date: Date?, created: Date? = nil, fs: FileSystem) {
+        self.path = path; self.date = date; self.created = created; self.fs = fs
+    }
 }
 
 /// Per-window transfer queue (§7.2): FIFO, at most `maxConcurrent` at a time, counted per destination window.
@@ -156,7 +161,7 @@ public final class TransferQueue: ObservableObject {
             log(LogEntry(action: .mkdir(destDir), result: .failure, detail: error.nesta.logDescription))
             return
         }
-        let stamp = DirectoryStamp(path: destDir, date: dir.modified, fs: destination.fs)
+        let stamp = DirectoryStamp(path: destDir, date: dir.modified, created: dir.created, fs: destination.fs)
         let chain = parents + [stamp]
         do {
             let children = try await source.fs.list(dir.path)
@@ -180,6 +185,7 @@ public final class TransferQueue: ObservableObject {
             : RemotePath.join(destinationDirectory, item.name)
         let t = TransferTask(name: item.name, sourcePath: item.path, destinationPath: dest, source: source,
                              destination: destination, size: item.size ?? 0, sourceModified: item.modified,
+                             sourceCreated: item.created,
                              batch: batch, parentStamps: parents)
         for p in parents { p.remaining += 1 }
         tasks.append(t)
@@ -278,6 +284,12 @@ public final class TransferQueue: ObservableObject {
                 catch {
                     t.warning = String(localized: "transfer.warning.mtime")
                     log(LogEntry(action: .setTime(finalPath), result: .warning, detail: error.nesta.logDescription))
+                }
+            }
+            // After the modification date: setting mtime can move the birth time on APFS.
+            if preserveModificationTime {
+                await applyCreationDate(t.sourceCreated ?? t.sourceModified, path: finalPath, fs: dstFS) {
+                    if t.warning == nil { t.warning = String(localized: "transfer.warning.created") }
                 }
             }
             t.transferred = t.size
@@ -381,6 +393,28 @@ public final class TransferQueue: ObservableObject {
         guard preserveModificationTime, let d = s.date else { return }
         do { try await s.fs.setModificationDate(d, path: s.path) }
         catch { log(LogEntry(action: .setTime(s.path), result: .warning, detail: error.nesta.logDescription)) }
+        await applyCreationDate(s.created ?? d, path: s.path, fs: s.fs) {}
+    }
+
+    /// File systems that cannot store a creation date (SFTP v3, FTP without MFCT) are logged once, not per file.
+    private var creationUnsupportedLogged: Set<ObjectIdentifier> = []
+
+    /// Sets the destination's creation date: the source's when known, else its modification date,
+    /// so a copy never looks created after it was last modified.
+    private func applyCreationDate(_ date: Date?, path: String, fs: FileSystem, onFailure: () -> Void) async {
+        guard let date else { return }
+        guard fs.supportsCreationTime else {
+            if creationUnsupportedLogged.insert(ObjectIdentifier(fs)).inserted {
+                log(LogEntry(action: .info("\(fs.displayName): the server cannot store creation dates; only modification dates are kept"),
+                             result: .info))
+            }
+            return
+        }
+        do { try await fs.setCreationDate(date, path: path) }
+        catch {
+            onFailure()
+            log(LogEntry(action: .setTime(path), result: .warning, detail: "creation date: " + error.nesta.logDescription))
+        }
     }
 
     // MARK: - Copy loop (off the main actor; bounded memory: one chunk at a time)

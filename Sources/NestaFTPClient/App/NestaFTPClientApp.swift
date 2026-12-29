@@ -32,6 +32,9 @@ struct AppCommands: Commands {
     @FocusedObject private var model: WindowModel?
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("menu.about") { showAboutPanel() }
+        }
         CommandMenu("menu.server") {
             Button("menu.servers") { model?.showServers = true }
             Button("menu.newProfile") { model?.sheet = .profileEditor(Profile(), isNew: true) }
@@ -85,4 +88,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+}
+
+/// Standard About panel with the dedication shown under the version.
+@MainActor func showAboutPanel() {
+    let style = NSMutableParagraphStyle()
+    style.alignment = .center
+    let text = String(localized: "about.dedication") + "\n\n" + String(localized: "about.authors")
+    let credits = NSAttributedString(string: text, attributes: [
+        .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+        .foregroundColor: NSColor.labelColor,
+        .paragraphStyle: style,
+    ])
+    // The build count is already the third part of the version, so don't repeat it in parentheses.
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    NSApp.orderFrontStandardAboutPanel(options: [.credits: credits, .applicationVersion: version, .version: ""])
+    NSApp.activate(ignoringOtherApps: true)
 }

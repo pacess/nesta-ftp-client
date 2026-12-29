@@ -29,6 +29,8 @@ Scripts/test.sh                 # self-tests (TOTP vectors, transfer engine, …
 python3 Scripts/check-strings.py  # every key used in code is in the catalog, in all 4 languages
 ```
 
+Version numbers are `{major}.{minor:02}.{build:03}` (for example `1.01.002`). `Resources/version` holds major.minor. `Resources/build-number` goes up by one on every release build; commit it with the release. Debug builds and `NO_BUMP=1 Scripts/build-app.sh` reuse the current number.
+
 The build script:
 1. Builds with SwiftPM against the macOS 26.5 SDK. The macOS 27 SDK implements SwiftUI's `@State` as a macro, and that macro's plugin ships only with Xcode.
 2. Assembles the `.app` bundle (`Resources/Info.plist`, bundle ID `com.nesta.ftpclient`).

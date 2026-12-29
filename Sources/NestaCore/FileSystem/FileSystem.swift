@@ -16,10 +16,18 @@ public protocol FileSystem: AnyObject, Sendable {
     func remove(_ path: String, isDirectory: Bool) async throws
     func rename(_ from: String, to: String) async throws
     func setModificationDate(_ date: Date, path: String) async throws
+    /// Whether `setCreationDate` can work (local disk; FTP servers with MFCT). SFTP v3 cannot.
+    var supportsCreationTime: Bool { get }
+    func setCreationDate(_ date: Date, path: String) async throws
     /// nil when the server cannot report it (status bar shows "—").
     func freeSpace(_ path: String) async -> UInt64?
     func openRead(_ path: String, offset: UInt64) async throws -> ReadStream
     func openWrite(_ path: String, offset: UInt64) async throws -> WriteStream
+}
+
+public extension FileSystem {
+    var supportsCreationTime: Bool { false }
+    func setCreationDate(_ date: Date, path: String) async throws { throw NestaError.unsupported("creation time") }
 }
 
 public protocol ReadStream: AnyObject, Sendable {
@@ -80,9 +88,10 @@ public final class LocalFileSystem: FileSystem, @unchecked Sendable {
         if (st.st_mode & S_IFMT) == S_IFLNK { isLink = true }
         let isDir = (st.st_mode & S_IFMT) == S_IFDIR
         let mtime = Date(timeIntervalSince1970: TimeInterval(st.st_mtimespec.tv_sec) + TimeInterval(st.st_mtimespec.tv_nsec) / 1e9)
+        let btime = Date(timeIntervalSince1970: TimeInterval(st.st_birthtimespec.tv_sec) + TimeInterval(st.st_birthtimespec.tv_nsec) / 1e9)
         return RemoteItem(path: path, name: (path as NSString).lastPathComponent, isDirectory: isDir,
                           isSymlink: isLink, size: isDir ? nil : UInt64(st.st_size), modified: mtime,
-                          permissions: UInt32(st.st_mode) & 0o7777)
+                          permissions: UInt32(st.st_mode) & 0o7777, created: btime)
     }
 
     public func realpath(_ path: String) async throws -> String {
@@ -107,6 +116,18 @@ public final class LocalFileSystem: FileSystem, @unchecked Sendable {
         let t = date.timeIntervalSince1970
         var times = [timespec(tv_sec: Int(t), tv_nsec: 0), timespec(tv_sec: Int(t), tv_nsec: 0)]
         if utimensat(AT_FDCWD, path, &times, 0) != 0 { throw Self.posix(errno, path) }
+    }
+
+    public var supportsCreationTime: Bool { true }
+
+    /// Sets the birth time (Finder "Created") with setattrlist(ATTR_CMN_CRTIME).
+    public func setCreationDate(_ date: Date, path: String) async throws {
+        var list = attrlist()
+        list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        list.commonattr = attrgroup_t(ATTR_CMN_CRTIME)
+        let t = date.timeIntervalSince1970
+        var ts = timespec(tv_sec: Int(t.rounded(.down)), tv_nsec: Int((t - t.rounded(.down)) * 1e9))
+        if setattrlist(path, &list, &ts, MemoryLayout<timespec>.size, 0) != 0 { throw Self.posix(errno, path) }
     }
 
     public func freeSpace(_ path: String) async -> UInt64? {

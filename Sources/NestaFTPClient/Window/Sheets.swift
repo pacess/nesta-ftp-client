@@ -48,6 +48,7 @@ struct InfoSheet: View {
                 if let s = item.size {
                     row("info.size", "\(ByteCountFormatter.string(fromByteCount: Int64(clamping: s), countStyle: .file)) (\(s.formatted()) bytes)")
                 }
+                if let c = item.created { row("info.created", c.formatted(date: .long, time: .standard)) }
                 if let m = item.modified { row("info.modified", m.formatted(date: .long, time: .standard)) }
                 if let p = item.permissions { row("info.permissions", String(format: "%o", p)) }
                 if item.isSymlink { row("info.symlink", String(localized: "common.yes")) }
